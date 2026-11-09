@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code status line.
 #   Line 1: 📁 project · branch · model · effort (when supported)
-#   Line 2: context usage (% + tokens, colour-coded) · 5-hour + 7-day allowance left (%) · 5h reset (clock time)
+#   Line 2: context usage (% + tokens, colour-coded) · 5-hour + 7-day allowance left (%), each with its reset time
 # Reads session JSON from stdin. Field reference:
 #   https://code.claude.com/docs/en/statusline
 set -o pipefail
@@ -41,7 +41,7 @@ printf '%s📁 %s %s %s⎇ %s%s %s %s%s%s%s\n' \
   "$SEP" "$CYAN" "$branch" "$RESET" \
   "$SEP" "$MAGENTA" "$model" "$RESET" "$effort_seg"
 
-# --- line 2: context usage · allowance left · usage reset -------------------
+# --- line 2: context usage · allowance left + reset ------------------------
 pct=$(jqr '.context_window.used_percentage // 0' | cut -d. -f1)
 used=$(jqr '.context_window.total_input_tokens // 0')
 size=$(jqr '.context_window.context_window_size // 200000')
@@ -59,23 +59,21 @@ left_colour() { # % left -> colour code
   fi
 }
 
-allowance_seg() { # label, jq path to used_percentage -> " · label N% left" (empty if absent)
-  local used left
-  used=$(jqr "$2 // empty" | cut -d. -f1)
-  [ -z "$used" ] && return
-  left=$((100 - used))
-  printf ' %s %s%s %s%s%s%% left%s' "$SEP" "$DIM" "$1" "$RESET" "$(left_colour "$left")" "$left" "$RESET"
+fmt_epoch() { # epoch, date format -> local time (GNU date, BSD fallback)
+  date -d "@$1" +"$2" 2>/dev/null || date -r "$1" +"$2" 2>/dev/null
 }
 
-seg_5h=$(allowance_seg "5h" '.rate_limits.five_hour.used_percentage')
-seg_7d=$(allowance_seg "7d" '.rate_limits.seven_day.used_percentage')
+allowance_seg() { # label, jq path to window, reset format -> " · label N% left (reset)" (empty if absent)
+  local used left resets_at reset_seg=""
+  used=$(jqr "$2.used_percentage // empty" | cut -d. -f1)
+  [ -z "$used" ] && return
+  left=$((100 - used))
+  resets_at=$(jqr "$2.resets_at // empty")
+  [ -n "$resets_at" ] && reset_seg=" ${DIM}↻ $(fmt_epoch "$resets_at" "$3")${RESET}"
+  printf ' %s %s%s %s%s%s%% left%s%s' "$SEP" "$DIM" "$1" "$RESET" "$(left_colour "$left")" "$left" "$RESET" "$reset_seg"
+}
 
-resets_at=$(jqr '.rate_limits.five_hour.resets_at // empty')
-if [ -n "$resets_at" ]; then
-  reset_time=$(date -d "@$resets_at" +'%-l:%M%P' 2>/dev/null)
-  reset_seg=" $SEP ${DIM}resets ${RESET}${reset_time}"
-else
-  reset_seg=""
-fi
+seg_5h=$(allowance_seg "5h" '.rate_limits.five_hour' '%-l:%M%P')
+seg_7d=$(allowance_seg "7d" '.rate_limits.seven_day' '%a %-l:%M%P')
 
-printf '%s%s%s%s\n' "$ctx" "$seg_5h" "$seg_7d" "$reset_seg"
+printf '%s%s%s\n' "$ctx" "$seg_5h" "$seg_7d"
