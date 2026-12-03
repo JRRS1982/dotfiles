@@ -220,7 +220,8 @@
     "investment-banking@claude-for-financial-services": false,
     "equity-research@claude-for-financial-services": false,
     "datadog@claude-plugins-official": true,
-    "impeccable@impeccable": true
+    "impeccable@impeccable": true,
+    "mattpocock-skills@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "thedotmack": {

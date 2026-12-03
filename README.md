@@ -119,6 +119,7 @@ Two different mechanisms, reproduced two different ways:
   | Plugin | Source | On | What it is |
   |---|---|---|---|
   | `superpowers` | official | ✅ | Skills framework (brainstorming, TDD, systematic-debugging, writing-plans…) |
+  | `mattpocock-skills` | official | ✅ | [Matt Pocock's engineering skills](https://github.com/mattpocock/skills) (grill-me, to-spec, tdd, diagnosing-bugs, code-review…); run `/setup-matt-pocock-skills` once per repo |
   | `claude-mem` | `thedotmack` | ✅ | Persistent cross-session memory; bundles the `mcp-search` MCP server |
   | `playwright` | official | ✅ | MCP server for browser automation |
   | `code-simplifier` | official | ✅ | Simplification/refactor agent |
